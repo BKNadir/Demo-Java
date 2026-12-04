@@ -1,14 +1,13 @@
 package app;
 
+import model.Comparaison;
+import model.Critere;
 import model.Garage;
 import model.TypeVehicule;
 import model.Vehicule;
 
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 public class Menu {
     private final Garage garage;
@@ -106,46 +105,31 @@ public class Menu {
             if (b == a) System.out.println("  -> Choisissez un véhicule différent du premier.");
         } while (b == a);
 
+        Comparaison comparaison = new Comparaison(a, b);
         String ligne = "-".repeat(90);
         String format = "%-22s | %-24s | %-24s | %s%n";
         System.out.println();
         System.out.printf(format, "Critère", tronquer(a.getNomCourt()), tronquer(b.getNomCourt()), "Meilleur");
         System.out.println(ligne);
 
-        int scoreA = 0, scoreB = 0;
-        for (Critere c : Critere.values()) {
-            int cmp = c.comparer(a, b);
-            String meilleur;
-            if (cmp > 0) {
-                meilleur = "#" + a.getId();
-                scoreA++;
-            } else if (cmp < 0) {
-                meilleur = "#" + b.getId();
-                scoreB++;
-            } else {
-                meilleur = "égalité";
+        boolean separateurAffiche = false;
+        for (Comparaison.Ligne l : comparaison.getLignes()) {
+            if (!l.chiffree() && !separateurAffiche) {
+                System.out.println(ligne);
+                separateurAffiche = true;
             }
-            System.out.printf(format, c.getLibelle(), c.formater(a), c.formater(b), meilleur);
-        }
-
-        // Caractéristiques non chiffrées : type, moteur, puis celles propres à chaque type
-        System.out.println(ligne);
-        System.out.printf(format, "Type", a.getType(), b.getType(), "");
-        System.out.printf(format, "Milieu", a.getType().getMilieu(), b.getType().getMilieu(), "");
-        System.out.printf(format, "Carburant", carburant(a), carburant(b), "");
-        Map<String, String> specA = a.getProprietesSpecifiques();
-        Map<String, String> specB = b.getProprietesSpecifiques();
-        Set<String> cles = new LinkedHashSet<>(specA.keySet());
-        cles.addAll(specB.keySet());
-        for (String cle : cles) {
-            System.out.printf(format, cle, tronquer(specA.getOrDefault(cle, "-")),
-                    tronquer(specB.getOrDefault(cle, "-")), "");
+            String meilleur = !l.chiffree() ? ""
+                    : l.gagnant() > 0 ? "#" + a.getId()
+                    : l.gagnant() < 0 ? "#" + b.getId()
+                    : "égalité";
+            System.out.printf(format, l.libelle(), tronquer(l.valeurA()), tronquer(l.valeurB()), meilleur);
         }
 
         System.out.println(ligne);
-        System.out.println("Score : " + a.getNomCourt() + " " + scoreA + " - " + scoreB + " " + b.getNomCourt());
-        if (scoreA == scoreB) System.out.println("=> Égalité !");
-        else System.out.println("=> Avantage : " + (scoreA > scoreB ? a : b).getNomCourt());
+        System.out.println("Score : " + a.getNomCourt() + " " + comparaison.getScoreA() + " - "
+                + comparaison.getScoreB() + " " + b.getNomCourt());
+        Vehicule vainqueur = comparaison.getVainqueur();
+        System.out.println(vainqueur == null ? "=> Égalité !" : "=> Avantage : " + vainqueur.getNomCourt());
     }
 
     private void classer() {
@@ -179,10 +163,6 @@ public class Menu {
             garage.supprimer(v.getId());
             System.out.println("Véhicule supprimé.");
         }
-    }
-
-    private static String carburant(Vehicule v) {
-        return v.getMoteur() == null ? "-" : v.getMoteur().getCarburant().toString();
     }
 
     private static String tronquer(String texte) {

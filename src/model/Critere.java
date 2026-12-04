@@ -1,6 +1,4 @@
-package app;
-
-import model.Vehicule;
+package model;
 
 import java.util.function.ToDoubleFunction;
 

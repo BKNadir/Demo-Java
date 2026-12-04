@@ -1,11 +1,36 @@
 import app.Menu;
+import controller.VehiculeController;
 import model.*;
+import view.FenetrePrincipale;
 
+import javax.swing.*;
+
+/**
+ * Point d'entrée.
+ * - Sans argument : interface graphique (Swing).
+ * - Avec l'argument "console" : menu en mode texte.
+ */
 public class Main {
     public static void main(String[] args) {
-        Garage garage = new Garage();
+        Garage garage = new Garage();          // Modèle
         chargerExemples(garage);
-        new Menu(garage).lancer();
+
+        if (args.length > 0 && args[0].equalsIgnoreCase("console")) {
+            new Menu(garage).lancer();
+            return;
+        }
+
+        VehiculeController controleur = new VehiculeController(garage);   // Contrôleur
+        SwingUtilities.invokeLater(() -> {
+            try {
+                UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+            } catch (Exception ignored) {
+                // on garde l'apparence Swing par défaut
+            }
+            FenetrePrincipale fenetre = new FenetrePrincipale(controleur);   // Vue
+            garage.ajouterObservateur(fenetre::rafraichir);  // la vue se met à jour quand le modèle change
+            fenetre.setVisible(true);
+        });
     }
 
     /** Quelques véhicules déjà enregistrés au démarrage, pour pouvoir tester tout de suite. */
